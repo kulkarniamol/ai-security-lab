@@ -55,11 +55,36 @@ npm run deploy
 ```
 
 This prints the live URL, `https://week6-lab.<your-subdomain>.workers.dev`.
-Check the deployed copy with the real model before a session:
 
-```
-npm run rehearse -- --url https://week6-lab.<your-subdomain>.workers.dev
-```
+## 6. Lock it down (do this before any session)
+
+Without this, anyone who sees the URL on your screen can open the lab, read
+every prepared attack and spend your OpenRouter credit.
+
+**Require sign-in with Cloudflare Access.** No code change or redeploy.
+
+1. Cloudflare dashboard, Workers & Pages, select the `week6-lab` Worker.
+2. Settings > Domains & Routes, then "Enable Cloudflare Access" next to
+   workers.dev (and next to Preview URLs, if shown). Cloudflare's newer
+   screens may instead show an Access tab with "Protect this Worker behind
+   Access".
+3. Edit the policy so only your own email address is allowed. You sign in
+   with a one-time code sent to that inbox.
+4. Check: open the URL in a private browser window. You should see the
+   Cloudflare sign-in page, not the lab.
+
+**Cap the spend.** On openrouter.ai, set a credit limit on the key the lab
+uses, with a daily reset. A few dollars a day is plenty: a full 12-step
+rehearsal costs cents. Once the limit is reached, Run fails until it resets.
+
+**Rehearsing with Access on:** `npm run rehearse -- --url ...` cannot get
+past the sign-in. Use plain `npm run rehearse` (runs the lab on your laptop
+against the real model, using `.dev.vars`), or rehearse in the browser after
+signing in.
+
+**Not yet built:** student access for paid cohorts (per-cohort codes that
+expire, rate limits, a spend cap, enforced in the lab's own code). Until it
+exists, the lab is instructor-only.
 
 ## Settings
 

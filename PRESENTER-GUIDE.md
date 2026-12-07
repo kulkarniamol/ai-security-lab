@@ -8,10 +8,13 @@ from it.
 ## Before every session
 
 1. `npm test`: the lab's own code is intact (no model involved).
-2. `npm run rehearse -- --url <deployed lab URL>`: every step, three runs
-   each, against the real model. Present only steps marked PASS.
-3. Open the page and click through the steps you plan to show.
-4. Keep the fallback recording within reach (see the end of this guide).
+2. `npm run rehearse`: every step, three runs each, against the real
+   model. Present only steps marked PASS. (With Cloudflare Access on, the
+   `--url` form cannot sign in; see SETUP.md, step 6.)
+3. Confirm the deployed lab is behind Cloudflare Access: a private browser
+   window should get the sign-in page.
+4. Open the page and click through the steps you plan to show.
+5. Keep the fallback recording within reach (see the end of this guide).
 
 The model is not scripted. The page reports what happened in the run in
 front of you, and adds a note whenever that differs from the prepared
