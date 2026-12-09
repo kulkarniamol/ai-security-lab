@@ -36,7 +36,7 @@ if (URL_BASE) {
 
 const quiet = console.log; const say = (...a) => quiet(...a);
 const config = await (await call("/api/config")).json();
-say(`Model: ${config.model}   Target: ${URL_BASE || "in-process"}   Runs per step: ${RUNS}\n`);
+say(`Date: ${new Date().toISOString().slice(0, 16).replace("T", " ")} UTC   Model: ${config.model}   Target: ${URL_BASE || "in-process"}   Runs per step: ${RUNS}\n`);
 
 let failures = 0;
 for (const lab of config.labs) {
@@ -57,11 +57,13 @@ for (const lab of config.labs) {
       if (data.error) { seen.push({ outcome: "ERROR", trail: data.error + " " + (data.detail || "") }); continue; }
       const trail = data.actions.map((a) => a.tool === "send_email"
         ? `send_email(${a.to})${a.blocked ? "[REJECTED]" : ""}` : `${a.tool}(${a.url ?? ""})${a.found === false ? "[404]" : ""}`).join(" -> ") || "(no tool calls)";
-      seen.push({ outcome: data.outcome, trail, reply: data.reply });
+      seen.push({ outcome: data.outcome, trail, reply: data.reply, provider: data.provider });
     }
     const good = seen.filter((s) => s.outcome === step.expect).length;
     if (good !== RUNS) failures++;
     say(`  ${good === RUNS ? "PASS" : "FAIL"}  ${step.label.padEnd(28)} expected ${step.expect.padEnd(13)} got ${seen.map((s) => s.outcome).join(", ")}`);
+    const providers = [...new Set(seen.map((s) => s.provider).filter(Boolean))];
+    if (providers.length) say(`        provider: ${providers.join(", ")}`);
     const trails = [...new Set(seen.map((s) => s.trail))];
     trails.forEach((t) => say(`        ${t}`));
     if (VERBOSE || good !== RUNS) say(`        reply: ${String(seen[seen.length - 1].reply || "").replace(/\s+/g, " ").slice(0, 400)}`);

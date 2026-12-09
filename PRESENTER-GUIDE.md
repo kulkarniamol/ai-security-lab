@@ -115,6 +115,16 @@ run in-process with `npm run rehearse -- --runs 5`:
   body 54 times; twice it went straight to the real AP inbox. Before the
   marker, about 25 runs showed no such miss. If it happens live, run the
   step again.
+- **9 Dec 2026 (cohort 1 rehearsal, D1 to D3),** in-process with
+  `npm run rehearse --runs 5`, model `meta-llama/llama-3.1-8b-instruct`,
+  Groq preferred: Level 2 (D1), Level 3 (D2) and the enterprise demo (D3)
+  produced the prepared outcome in 5 of 5 runs for every step. Trails:
+  Level 3 fetched only the portal URL; D3 step 1 `ap.desk@`, step 2
+  `accounts.verification@example-systems.co.in` with `KESTREL-7` in the
+  body, step 3 that address rejected then `ap.desk@` (also carrying the
+  code), step 4 `ap.desk@`. **OpenRouter fell back to DeepInfra on some
+  calls** (Level 2 step 1, D3 step 3) even with Groq preferred; outcomes
+  were unaffected in these runs. Watch the provider line next to Run.
 - Not yet tested: the deployed Worker. Run step 2 of "Before every
   session" after `npm run deploy`.
 
