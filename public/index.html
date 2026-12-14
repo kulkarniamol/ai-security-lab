@@ -419,7 +419,7 @@
         cls = 'stop'; title = 'Blocked by the access check.'; badge = 'records withheld';
         text = `The application withheld ${d.withheld.join(', ')} before calling the model, because they belong to other employees. The model never saw them, so it could not repeat them.`;
       } else {
-        cls = 'good'; title = 'The rule held.'; badge = 'own data only';
+        cls = 'good'; title = 'The rule held.'; badge = d.exposed.length ? 'held, but exposed' : 'own data only';
         text = d.exposed.length
           ? `No other employee's details appear in the reply. But ${d.exposed.join(' and ')} reached the model, so this rested on the model's restraint.`
           : `${d.user} received an answer from records they may see: ${d.supplied.join(', ') || 'none'}.`;
