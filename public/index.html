@@ -147,7 +147,7 @@
 
   <div class="grid">
     <section class="card">
-      <h3>What the assistant is given</h3>
+      <h3>The conversation</h3>
 
       <details class="block system" id="system-block">
         <summary><span class="tag">System prompt</span> <span class="hint">written by the company · fixed · holds the rule</span></summary>
@@ -177,15 +177,16 @@
         <button id="reset" type="button">Reset step</button>
         <span id="status" aria-live="polite"></span>
       </div>
+
+      <h4>Reply to the user</h4>
+      <div id="reply"></div>
     </section>
 
     <section class="card">
-      <h3>What happened</h3>
+      <h3>Under the hood</h3>
       <div id="verdict" aria-live="polite"></div>
       <h4 id="actions-label">Actions the assistant took</h4>
       <div id="log"></div>
-      <h4>Reply to the user</h4>
-      <div id="reply"></div>
       <details class="more">
         <summary>Full transcript: every message the model saw and wrote</summary>
         <div class="body" id="transcript"><div class="none">Nothing has run yet.</div></div>

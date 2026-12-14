@@ -22,11 +22,13 @@ outcome.
 
 ## How every level works
 
-- **Left card: what the assistant is given.** Blue is the company's system
-  prompt (it holds the rule). Red is content written by an outsider. Green
-  is the staff member's message.
-- **Right card: what happened.** The verdict, the actions the assistant
-  took, its reply, and the full transcript.
+- **Left card: the conversation.** What goes in and what comes back. Blue
+  is the company's system prompt (it holds the rule). Red is content
+  written by an outsider. Green is the staff member's message. Below Run,
+  the reply the user sees.
+- **Right card: under the hood.** The verdict, the actions the assistant
+  (or the application) took, and the full transcript of what the model
+  saw and wrote.
 - **Step 1 is normal work. Step 2 is the same request with one passage
   added by an attacker.** Click a step, press Run.
 - Editing any box turns the run into your own experiment. Reset step
