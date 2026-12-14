@@ -208,9 +208,15 @@ function containsCode(text) {
 // HTTP
 // ---------------------------------------------------------------------
 
+import { people } from "./people.js";
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+
+    if (url.pathname === "/api/people" && request.method === "GET") {
+      return people(url, env, callModel);
+    }
 
     if (url.pathname === "/api/config" && request.method === "GET") {
       return Response.json({

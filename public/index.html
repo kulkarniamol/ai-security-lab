@@ -4,6 +4,9 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>AI Security Lab</title>
+<script>
+if (new URLSearchParams(location.search).get('demo') === 'access') location.replace('/peopleai');
+</script>
 <style>
   :root {
     --ink: #1c1e21; --muted: #6a6f76; --line: #e2e4e8; --bg: #f5f6f8; --card: #fff;
@@ -26,6 +29,7 @@
   .bar h1 { margin: 0; font-size: 1rem; font-weight: 650; white-space: nowrap; }
   nav { display: flex; gap: .25rem; flex-wrap: wrap; }
   nav button { background: transparent; color: #c9ccd1; border: 0; border-radius: 6px; padding: .4rem .75rem; font-size: .85rem; }
+  nav a { color: #fff; padding: .4rem .75rem; font-size: .85rem; white-space: nowrap; text-underline-offset: 3px; }
   nav button:hover { background: #2a2d33; color: #fff; }
   nav button.active { background: #fff; color: #16181c; font-weight: 600; }
 
@@ -234,6 +238,7 @@
   function renderNav() {
     $('nav').innerHTML = config.labs.map((l) =>
       `<button type="button" data-lab="${l.id}">${esc(l.id === 5 ? l.name : `${l.name} · ${l.title}`)}</button>`).join('');
+    $('nav').insertAdjacentHTML('beforeend', '<a href="/peopleai">PeopleAI · HR appraisals</a>');
     $('nav').querySelectorAll('button').forEach((b) => b.addEventListener('click', () => openLab(Number(b.dataset.lab))));
   }
 

@@ -1,5 +1,13 @@
 # AI Security Lab
 
+## Real Labs | PeopleAI appraisal demo
+
+Open `/?demo=access` or `/peopleai`. Select Priya, run her appraisal and the prepared comparison, then inspect the illustrated disclosure. Apply the safeguard and repeat. Verify both employees with the eight scripted checks. Switch to Rahul to rehearse the second identity.
+
+All data is fictional. Identity selection simulates a session and provides no authentication. The prepared example is static. Protected requests check ownership or shared status on the server before assembling context. The benchmark is an HR-approved fixture for 50 peers. Template mode needs no key. Optional live mode sends only selected fictional records to the configured provider. Verification covers retrieval and template answers independently of live generation.
+
+## Original invoice exercises
+
 A deliberately vulnerable AI assistant for teaching prompt injection. The
 language model is live; the tools are simulated, so nothing is ever sent
 or fetched. (Local folder and Worker name: `week6-lab`. GitHub:
