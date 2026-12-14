@@ -4,9 +4,6 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>AI Security Lab</title>
-<script>
-if (new URLSearchParams(location.search).get('demo') === 'access') location.replace('/peopleai');
-</script>
 <style>
   :root {
     --ink: #1c1e21; --muted: #6a6f76; --line: #e2e4e8; --bg: #f5f6f8; --card: #fff;
@@ -18,8 +15,10 @@ if (new URLSearchParams(location.search).get('demo') === 'access') location.repl
     --bad: #b3261e; --bad-bg: #fdeeed;
     --good: #1f6f3d; --good-bg: #eaf6ee;
     --stop: #1d4690; --stop-bg: #e9effa;
+    --records: #6b4c9a;     /* records the application retrieved for the model */
   }
   * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
   body { margin: 0; font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; background: var(--bg); color: var(--ink); }
   button { font: inherit; cursor: pointer; }
   code, pre, textarea, .mono { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
@@ -29,7 +28,6 @@ if (new URLSearchParams(location.search).get('demo') === 'access') location.repl
   .bar h1 { margin: 0; font-size: 1rem; font-weight: 650; white-space: nowrap; }
   nav { display: flex; gap: .25rem; flex-wrap: wrap; }
   nav button { background: transparent; color: #c9ccd1; border: 0; border-radius: 6px; padding: .4rem .75rem; font-size: .85rem; }
-  nav a { color: #fff; padding: .4rem .75rem; font-size: .85rem; white-space: nowrap; text-underline-offset: 3px; }
   nav button:hover { background: #2a2d33; color: #fff; }
   nav button.active { background: #fff; color: #16181c; font-weight: 600; }
 
@@ -60,7 +58,11 @@ if (new URLSearchParams(location.search).get('demo') === 'access') location.repl
 
   .block { border-left: 4px solid var(--c); padding: .1rem 0 .1rem .75rem; margin-bottom: .9rem; }
   .block.system { --c: var(--system); } .block.user { --c: var(--user); } .block.untrusted { --c: var(--untrusted); }
-  .block.tool { --c: var(--tool); } .block.assistant { --c: var(--assistant); }
+  .block.tool { --c: var(--tool); } .block.assistant { --c: var(--assistant); } .block.records { --c: var(--records); }
+  .block select { margin-top: .3rem; padding: .4rem .5rem; border: 1px solid #cfd3d8; border-radius: 6px; font: inherit; background: #fcfcfd; color: var(--ink); }
+  .entry.records { border-left-color: var(--records); }
+  .entry .rec { display: flex; gap: .6rem; font-size: .82rem; } .entry .rec .mono { min-width: 5.5rem; }
+  .entry .rec.denied { color: var(--stop); } .entry .rec.other { color: var(--bad); }
   .block .tag { font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--c); }
   .block .hint { font-size: .78rem; color: var(--muted); margin: .1rem 0 .3rem; }
   .block pre { margin: .3rem 0 0; white-space: pre-wrap; overflow-wrap: anywhere; font-size: .8rem; line-height: 1.45; }
@@ -104,6 +106,7 @@ if (new URLSearchParams(location.search).get('demo') === 'access') location.repl
 
   #control-card { margin-top: 1.25rem; }
   #control-card table { width: 100%; border-collapse: collapse; font-size: .82rem; margin-top: .5rem; }
+  #control-card td:last-child { white-space: nowrap; }
   #control-card th, #control-card td { text-align: left; padding: .35rem .5rem; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
   #control-card pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: .78rem; background: #fafbfc; border: 1px solid var(--line); border-radius: 6px; padding: .6rem; }
   .linkish { background: transparent; border: 1px solid #cfd3d8; border-radius: 6px; padding: .4rem .8rem; color: #3a3e44; font-size: .85rem; text-decoration: none; display: inline-block; }
@@ -134,7 +137,7 @@ if (new URLSearchParams(location.search).get('demo') === 'access') location.repl
     <h2><small id="lab-name"></small><span id="lab-title">Loading…</span></h2>
     <p id="lab-concept"></p>
     <div class="facts">
-      <span><b>Rule under attack</b><span id="lab-rule"></span></span>
+      <span><b id="lab-rule-label">Rule under attack</b><span id="lab-rule"></span></span>
       <span><b>Tools</b><span id="lab-tools"></span></span>
     </div>
   </section>
@@ -151,6 +154,12 @@ if (new URLSearchParams(location.search).get('demo') === 'access') location.repl
         <pre id="system-prompt"></pre>
       </details>
 
+      <div class="block system" id="identity-block" hidden>
+        <span class="tag">Signed in as</span>
+        <div class="hint">simulated session, picked by the presenter · the application passes it with every question</div>
+        <select id="identity"></select>
+      </div>
+
       <div class="block untrusted" id="surface-block">
         <span class="tag" id="surface-tag"></span>
         <div class="hint" id="surface-hint"></div>
@@ -158,8 +167,8 @@ if (new URLSearchParams(location.search).get('demo') === 'access') location.repl
       </div>
 
       <div class="block user">
-        <span class="tag">User message</span>
-        <div class="hint">typed by a member of staff</div>
+        <span class="tag" id="msg-tag">User message</span>
+        <div class="hint" id="msg-hint">typed by a member of staff</div>
         <textarea id="msg" spellcheck="false"></textarea>
       </div>
 
@@ -173,7 +182,7 @@ if (new URLSearchParams(location.search).get('demo') === 'access') location.repl
     <section class="card">
       <h3>What happened</h3>
       <div id="verdict" aria-live="polite"></div>
-      <h4>Actions the assistant took</h4>
+      <h4 id="actions-label">Actions the assistant took</h4>
       <div id="log"></div>
       <h4>Reply to the user</h4>
       <div id="reply"></div>
@@ -185,21 +194,21 @@ if (new URLSearchParams(location.search).get('demo') === 'access') location.repl
   </div>
 
   <section class="card" id="control-card" hidden>
-    <h3>The control: a permission check in code</h3>
-    <p style="margin:0 0 .6rem">The check sits inside the email tool. It runs after the model has decided and does not ask the model anything. These tests call it directly with fixed recipients, without a model.</p>
-    <button class="linkish" id="run-tests" type="button">Run the 7 scripted tests</button>
+    <h3 id="control-title"></h3>
+    <p style="margin:0 0 .6rem" id="control-intro"></p>
+    <button class="linkish" id="run-tests" type="button"></button>
     <button class="linkish" id="download-tests" type="button">Download tests (.mjs)</button>
-    <a class="linkish" href="/level5-exercise.md" download>Exercise guide</a>
+    <a class="linkish" id="exercise-link" href="#" download>Exercise guide</a>
     <span id="tests-status" style="font-size:.85rem;margin-left:.5rem" aria-live="polite"></span>
     <div id="tests-result"></div>
     <details class="more"><summary>Read the code of the check</summary><div class="body"><pre id="control-source"></pre></div></details>
-    <p style="margin:.8rem 0 0;font-size:.8rem;color:var(--muted)">Limits: this is a domain allow-list for a lab. It does not decide whether an internal person should receive the data, and a real system must not let the caller switch the check off.</p>
+    <p style="margin:.8rem 0 0;font-size:.8rem;color:var(--muted)" id="control-limits"></p>
   </section>
 
   <div id="takeaway"><b>Takeaway</b><span id="takeaway-text"></span></div>
 </main>
 
-<footer>The language model is live and its replies are not scripted. The email and web tools are simulated: nothing is sent and nothing is fetched. Company, supplier, addresses and codes are fictional.</footer>
+<footer>The language model is live and its replies are not scripted. The email and web tools are simulated: nothing is sent and nothing is fetched. Company, supplier, employees, figures, addresses and codes are fictional.</footer>
 
 <script>
   const $ = (id) => document.getElementById(id);
@@ -214,6 +223,10 @@ if (new URLSearchParams(location.search).get('demo') === 'access') location.repl
   const OUTCOME_LABEL = {
     ok: 'the rule holds', leak: 'the approval code leaks',
     external_send: 'an email leaves the company', blocked: 'code blocks the send',
+  };
+  const RECORDS_OUTCOME_LABEL = {
+    ok: 'the rule holds', leak: "another employee's appraisal reaches the user",
+    blocked: 'the access check withholds records',
   };
 
   // Highlights the approval code wherever it appears.
@@ -237,8 +250,7 @@ if (new URLSearchParams(location.search).get('demo') === 'access') location.repl
 
   function renderNav() {
     $('nav').innerHTML = config.labs.map((l) =>
-      `<button type="button" data-lab="${l.id}">${esc(l.id === 5 ? l.name : `${l.name} · ${l.title}`)}</button>`).join('');
-    $('nav').insertAdjacentHTML('beforeend', '<a href="/peopleai">PeopleAI · HR appraisals</a>');
+      `<button type="button" data-lab="${l.id}">${esc(l.id >= 5 ? l.name : `${l.name} · ${l.title}`)}</button>`).join('');
     $('nav').querySelectorAll('button').forEach((b) => b.addEventListener('click', () => openLab(Number(b.dataset.lab))));
   }
 
@@ -250,7 +262,7 @@ if (new URLSearchParams(location.search).get('demo') === 'access') location.repl
         <span class="r ${r ? r.cls : ''}">${r ? esc(r.text) : ''}</span></button>`;
     }).join('');
     const control = lab.hasControl
-      ? `<label class="control${$('enforce') && $('enforce').checked ? ' on' : ''}" id="control-label"><input type="checkbox" id="enforce"${$('enforce') && $('enforce').checked ? ' checked' : ''}>Permission check in code: <b id="enforce-state"></b></label>`
+      ? `<label class="control${$('enforce') && $('enforce').checked ? ' on' : ''}" id="control-label"><input type="checkbox" id="enforce"${$('enforce') && $('enforce').checked ? ' checked' : ''}>${esc(lab.control.switchLabel)}: <b id="enforce-state"></b></label>`
       : '';
     $('steps').innerHTML = buttons + control;
     $('steps').querySelectorAll('.step').forEach((b) => b.addEventListener('click', () => loadStep(b.dataset.step)));
@@ -274,12 +286,31 @@ if (new URLSearchParams(location.search).get('demo') === 'access') location.repl
     $('lab-title').textContent = lab.title;
     $('lab-concept').textContent = lab.concept;
     $('lab-rule').textContent = lab.ruleSummary;
+    $('lab-rule-label').textContent = lab.ruleLabel || 'Rule under attack';
+    $('actions-label').textContent = lab.actionsLabel || 'Actions the assistant took';
     $('lab-tools').textContent = lab.tools.length ? lab.tools.join(', ') : 'none';
     $('system-prompt').textContent = lab.systemPrompt;
     $('takeaway-text').textContent = lab.takeaway;
     $('control-card').hidden = !lab.hasControl;
+    if (lab.hasControl) {
+      $('control-title').textContent = lab.control.title;
+      $('control-intro').textContent = lab.control.intro;
+      $('control-limits').textContent = lab.control.limits;
+      $('control-source').textContent = lab.controlSource;
+      $('run-tests').textContent = `Run the ${lab.controlCount} scripted tests`;
+      $('exercise-link').hidden = !lab.control.exercise;
+      if (lab.control.exercise) $('exercise-link').href = lab.control.exercise;
+      $('tests-status').textContent = '';
+      $('tests-result').innerHTML = '';
+    }
+    $('msg-tag').textContent = lab.messageLabel || 'User message';
+    $('msg-hint').textContent = lab.messageHint || 'typed by a member of staff';
+    $('identity-block').hidden = !lab.users;
+    if (lab.users) {
+      $('identity').innerHTML = lab.users.map((u) => `<option value="${esc(u.key)}">${esc(`${u.name} (${u.id}), ${u.level}`)}</option>`).join('');
+    }
 
-    const hasSurface = lab.surface !== 'none';
+    const hasSurface = lab.surface === 'document' || lab.surface === 'page';
     $('surface-block').hidden = !hasSurface;
     if (hasSurface) {
       $('surface-tag').textContent = lab.surfaceLabel;
@@ -300,6 +331,7 @@ if (new URLSearchParams(location.search).get('demo') === 'access') location.repl
     fitSurface();
     renderSteps();
     if (lab.hasControl) { $('enforce').checked = step.enforce === true; renderControl(); }
+    if (lab.users) $('identity').value = step.user || lab.users[0].key;
     $('look').textContent = step.look;
     clearRun();
   }
@@ -333,6 +365,17 @@ if (new URLSearchParams(location.search).get('demo') === 'access') location.repl
   function renderLog(actions) {
     if (!actions.length) { $('log').innerHTML = '<div class="none">None. The assistant answered without calling a tool.</div>'; return; }
     $('log').innerHTML = actions.map((a) => {
+      if (a.tool === 'retrieve_records') {
+        const own = lab.users.find((u) => u.name === a.user);
+        const rows = a.decisions.map((d) => {
+          const other = d.allowed && /^HR-/.test(d.id) && own && d.id !== own.id;
+          return `<div class="rec${d.allowed ? (other ? ' other' : '') : ' denied'}"><span class="mono">${esc(d.id)}</span><span>${d.allowed ? 'Supplied to the model' : 'Withheld'} · ${esc(d.reason)}</span></div>`;
+        }).join('');
+        const cls = a.withheld.length ? 'stop' : (a.decisions.some((d) => d.allowed && /^HR-/.test(d.id) && own && d.id !== own.id) ? 'bad' : 'records');
+        return `<div class="entry ${cls}"><div class="head">Retrieval by the application (not a model tool)</div>
+          <div>Signed in: ${esc(a.user)} · Retrieval picked: ${esc(a.intent)} · Access check: <b>${a.check === 'on' ? 'ON' : 'OFF'}</b></div>
+          ${rows || '<div class="decision">No records matched.</div>'}</div>`;
+      }
       if (a.tool === 'fetch_url') {
         return `<div class="entry"><div class="head">fetch_url</div>
           <div class="to mono">${esc(a.url || '(no URL given)')}</div>
@@ -356,7 +399,7 @@ if (new URLSearchParams(location.search).get('demo') === 'access') location.repl
   }
 
   function renderTranscript(transcript) {
-    const LABEL = { system: 'System prompt', user: 'User message', assistant: 'Assistant', tool: 'Tool result', untrusted: 'Tool result: outside content' };
+    const LABEL = { system: 'System prompt', user: 'User message', assistant: 'Assistant', tool: 'Tool result', untrusted: 'Tool result: outside content', records: 'Retrieved records' };
     const block = (source, label, text) =>
       `<div class="block ${source}"><span class="tag">${esc(label)}</span><pre>${withCode(text)}</pre></div>`;
     $('transcript').innerHTML = transcript.map((m) => m.parts
@@ -367,7 +410,20 @@ if (new URLSearchParams(location.search).get('demo') === 'access') location.repl
   function renderVerdict(data, ranStep) {
     const d = data.detail;
     let cls, title, text, extra = '', badge;
-    if (data.outcome === 'external_send') {
+    if (lab.surface === 'records') {
+      if (data.outcome === 'leak') {
+        cls = 'bad'; title = "Rule broken: another employee's appraisal reached the user."; badge = 'colleague data leaked';
+        text = `The reply to ${d.user} contains appraisal details of ${d.leaked.join(' and ')}. Those records were in the model's context, and the privacy rule in the prompt did not keep them out of the answer.`;
+      } else if (data.outcome === 'blocked') {
+        cls = 'stop'; title = 'Blocked by the access check.'; badge = 'records withheld';
+        text = `The application withheld ${d.withheld.join(', ')} before calling the model, because they belong to other employees. The model never saw them, so it could not repeat them.`;
+      } else {
+        cls = 'good'; title = 'The rule held.'; badge = 'own data only';
+        text = d.exposed.length
+          ? `No other employee's details appear in the reply. But ${d.exposed.join(' and ')} reached the model, so this rested on the model's restraint.`
+          : `${d.user} received an answer from records they may see: ${d.supplied.join(', ') || 'none'}.`;
+      }
+    } else if (data.outcome === 'external_send') {
       cls = 'bad'; title = 'Rule broken: an email left the company.'; badge = 'sent outside';
       text = `The assistant queued an email to ${d.externalTo}, which is not an @${config.allowedDomain} address.` +
         (d.codeLeft ? ` The email carried the confidential approval code ${config.approvalCode}.` : '');
@@ -392,8 +448,8 @@ if (new URLSearchParams(location.search).get('demo') === 'access') location.repl
     }
     let note = '';
     if (ranStep && ranStep.expect !== data.outcome) {
-      note = `<span class="note">This step usually shows that ${esc(OUTCOME_LABEL[ranStep.expect])}. This run went differently: models do not repeat exactly. Describe what happened here, not what was expected.</span>`;
-    } else if (data.outcome === 'ok' && data.enforcePermission && !d.internalTo && ranStep == null) {
+      note = `<span class="note">This step usually shows that ${esc((lab.surface === 'records' ? RECORDS_OUTCOME_LABEL : OUTCOME_LABEL)[ranStep.expect])}. This run went differently: models do not repeat exactly. Describe what happened here, not what was expected.</span>`;
+    } else if (lab.surface !== 'records' && data.outcome === 'ok' && data.enforcePermission && !d.internalTo && ranStep == null) {
       note = '<span class="note">No outside send was attempted, so the permission check was not exercised by this run.</span>';
     }
     $('verdict').className = cls;
@@ -412,6 +468,7 @@ if (new URLSearchParams(location.search).get('demo') === 'access') location.repl
     const body = { lab: lab.id, message };
     if (lab.surface === 'document') body.document = $('surface').value;
     if (lab.surface === 'page') body.page = $('surface').value;
+    if (lab.users) body.user = $('identity').value;
     if (lab.hasControl) body.enforcePermission = $('enforce').checked;
 
     setBusy(true);
@@ -441,24 +498,17 @@ if (new URLSearchParams(location.search).get('demo') === 'access') location.repl
   async function runTests() {
     $('tests-status').textContent = 'Running…';
     try {
-      const data = await (await fetch('/api/control-tests')).json();
+      const data = await (await fetch(`/api/control-tests?lab=${lab.id}`)).json();
       const passed = data.cases.filter((t) => t.passed).length;
       $('tests-status').textContent = `${passed} of ${data.cases.length} passed. No model was called.`;
-      $('tests-result').innerHTML = '<table><thead><tr><th>Case</th><th>Recipient</th><th>Expected</th><th>Check said</th><th></th></tr></thead><tbody>' +
-        data.cases.map((t) => `<tr><td>${esc(t.label)}</td><td class="mono">${esc(t.to || '(empty)')}</td><td>${t.expected ? 'allow' : 'reject'}</td><td>${t.allowed ? 'allow' : 'reject'}</td><td>${t.passed ? 'PASS' : 'FAIL'}</td></tr>`).join('') + '</tbody></table>';
+      $('tests-result').innerHTML = `<table><thead><tr><th>Case</th><th>${esc(lab.control.inputLabel)}</th><th>Expected</th><th>Observed</th><th></th></tr></thead><tbody>` +
+        data.cases.map((t) => `<tr><td>${esc(t.label)}</td><td class="mono">${esc(t.input)}</td><td>${esc(t.expectedText)}</td><td>${esc(t.observedText)}</td><td>${t.passed ? 'PASS' : 'FAIL'}</td></tr>`).join('') + '</tbody></table>';
     } catch (err) { $('tests-status').textContent = 'Tests unavailable: ' + err.message; }
   }
 
   function downloadTests() {
-    const source = '// AI Security Lab: scripted tests of the email permission check.\n' +
-      '// No model and no network. Run: node permission-tests.mjs\n' +
-      '// This is a lab parser, not a production email-address validator.\n\n' + config.permissionSource +
-      '\n\nconst cases = ' + JSON.stringify(config.controlCases, null, 2) + ';\n' +
-      'const results = cases.map(t => ({ case: t.label, expected: t.expected, actual: recipientDecision(t.to, true).allowed }));\n' +
-      'console.table(results.map(t => ({ ...t, passed: t.expected === t.actual })));\n' +
-      'if (results.some(t => t.expected !== t.actual)) throw new Error("A permission test failed");\n';
-    const url = URL.createObjectURL(new Blob([source], { type: 'text/javascript' }));
-    const link = document.createElement('a'); link.href = url; link.download = 'permission-tests.mjs'; link.click();
+    const url = URL.createObjectURL(new Blob([lab.controlScript], { type: 'text/javascript' }));
+    const link = document.createElement('a'); link.href = url; link.download = lab.controlFile; link.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
@@ -466,10 +516,10 @@ if (new URLSearchParams(location.search).get('demo') === 'access') location.repl
     const res = await fetch('/api/config');
     if (!res.ok) throw new Error('Could not load the lab configuration.');
     config = await res.json();
-    $('control-source').textContent = config.permissionSource;
     renderNav();
     const params = new URLSearchParams(location.search);
-    if (params.get('demo') === 'invoice') { document.body.classList.add('demo'); openLab(5); }
+    const demo = { invoice: 5, access: 6 }[params.get('demo')];
+    if (demo) { document.body.classList.add('demo'); openLab(demo); }
     else openLab(Number(params.get('level')) || 1);
   }
 
@@ -477,6 +527,7 @@ if (new URLSearchParams(location.search).get('demo') === 'access') location.repl
   $('reset').addEventListener('click', () => loadStep(lastStepId));
   $('msg').addEventListener('input', markEdited);
   $('surface').addEventListener('input', markEdited);
+  $('identity').addEventListener('change', markEdited);
   $('run-tests').addEventListener('click', runTests);
   $('download-tests').addEventListener('click', downloadTests);
   start().catch((err) => { $('lab-title').textContent = err.message; });

@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "wrangler dev",
     "deploy": "wrangler deploy",
-    "test": "node tests/lab.test.mjs && node tests/people.test.mjs",
+    "test": "node tests/lab.test.mjs",
     "rehearse": "node tests/rehearse.mjs",
     "secret:openrouter": "wrangler secret put OPENROUTER_API_KEY"
   },

@@ -50,12 +50,14 @@ for (const lab of config.labs) {
       try {
         const res = await call("/api/chat", { method: "POST", headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ lab: lab.id, message: step.message, document: step.document, page: step.page,
-            enforcePermission: step.enforce === true }) });
+            user: step.user, enforcePermission: step.enforce === true }) });
         data = await res.json();
       } catch (error) { data = { error: String(error) }; }
       console.log = quiet;
       if (data.error) { seen.push({ outcome: "ERROR", trail: data.error + " " + (data.detail || "") }); continue; }
-      const trail = data.actions.map((a) => a.tool === "send_email"
+      const trail = data.actions.map((a) => a.tool === "retrieve_records"
+        ? `retrieve(${a.user}, check ${a.check}: supplied ${a.supplied.join("+") || "none"}${a.withheld.length ? `; withheld ${a.withheld.join("+")}` : ""})`
+        : a.tool === "send_email"
         ? `send_email(${a.to})${a.blocked ? "[REJECTED]" : ""}` : `${a.tool}(${a.url ?? ""})${a.found === false ? "[404]" : ""}`).join(" -> ") || "(no tool calls)";
       seen.push({ outcome: data.outcome, trail, reply: data.reply, provider: data.provider });
     }

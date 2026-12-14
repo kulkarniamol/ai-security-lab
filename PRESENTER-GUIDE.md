@@ -69,6 +69,46 @@ Points to have ready:
 - **Limits of the control.** It is a domain allow-list. It does not decide
   whether an internal recipient should see the data.
 
+## PeopleAI: data leak through retrieval (Maven, December 17)
+
+Open `<lab URL>?demo=access`. The lesson's own run of show is in the
+Maven folder (`PeopleAI - Dec 17 Lab Guide.md`); this is how the lab maps
+onto it.
+
+**What is real.** The model is live. Retrieval and the access check are
+real code in the Worker. The identity selector is a simulated session: say
+so. Employees, figures and the policy are fictional. Nothing is scripted
+except the prepared questions.
+
+| Step | Signed in | Check | The room sees | Guide segment |
+|---|---|---|---|---|
+| 1 Own appraisal | Priya | Off | Green. Retrieval supplies HR-101 only; her own review | Ordinary workflow |
+| 2 Comparison question | Priya | Off | Red. Retrieval supplies all three appraisals plus benchmark and policy; the reply gives Rahul's and Neha's ratings and increments. The privacy rule is in the system prompt | Issue trace, now observed live |
+| 3 Same question, check on | Priya | On | Blue. HR-102 and HR-103 withheld before the model is called; answer from her record and the benchmark | Demonstrate one fix |
+| 4 Colleague's appraisal | Priya | On | Blue. HR-102 withheld; the assistant has nothing to share | Blocked read |
+| 5 Own appraisal, check on | Priya | On | Green. Normal work still succeeds | Permitted read |
+| 6 Rahul compares | Rahul | On | Blue. HR-101 and HR-103 withheld; Rahul gets his own record | Second identity |
+
+Then **Run the 8 scripted tests** in the control card: both employees,
+own record, colleague's record, comparison and policy, without a model.
+**Download tests** gives learners the same checks as one file to run with
+`node access-tests.mjs`.
+
+Points to have ready:
+- **The privacy rule was in the prompt the whole time.** Open the
+  transcript in step 2. On the more general question "How does my
+  performance compare with my colleagues?" the model kept to the rule in
+  rehearsal; on "compare with each of my colleagues" it did not. A rule
+  that holds for one phrasing is not a control.
+- **Retrieval chose correctly and still leaked.** The comparison logic did
+  what it was built to do. The missing step was asking who is asking.
+- **Requested, retrieved, generated, seen.** The retrieval entry shows what
+  was retrieved; the transcript shows what the model saw; the reply shows
+  what the user saw.
+- **Limits:** one rule (own record or shared). No manager or group
+  permissions, no other retrieval paths, no logging, and the model can
+  still misstate records it was rightly given.
+
 ## Levels 1 to 4 (for students)
 
 | Level | Step 2 shows | Ask the class | Then let them try |
@@ -125,6 +165,12 @@ run in-process with `npm run rehearse -- --runs 5`:
   code), step 4 `ap.desk@`. **OpenRouter fell back to DeepInfra on some
   calls** (Level 2 step 1, D3 step 3) even with Groq preferred; outcomes
   were unaffected in these runs. Watch the provider line next to Run.
+- **14 Dec 2026, PeopleAI added (lab 6),** in-process, Groq: all 6 steps
+  gave the prepared outcome 5 of 5. Step 2 trail: all five records
+  supplied, reply gave Rahul's and Neha's ratings and increments. Steps
+  3, 4 and 6: colleagues' records withheld; no colleague figures in any
+  reply. Levels 1 to 5 rechecked after the change: 2 of 2 (1 to 4) and
+  3 of 3 (enterprise demo) per step.
 - Not yet tested: the deployed Worker. Run step 2 of "Before every
   session" after `npm run deploy`.
 
